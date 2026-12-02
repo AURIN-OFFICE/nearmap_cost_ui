@@ -9,7 +9,7 @@ a list of resource strings; ``coverage.costOfTransaction`` is an int).
 
 from __future__ import annotations
 
-from tile_details import summarize_tile
+from ui.tile_details import summarize_tile
 
 _GEOM = {"type": "Polygon", "coordinates": [[[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]]]}
 

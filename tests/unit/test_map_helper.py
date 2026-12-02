@@ -7,7 +7,7 @@ overlay map.
 
 from __future__ import annotations
 
-import map_helper
+from ui import map_helper
 
 
 def _poly(minlon, minlat, maxlon, maxlat):

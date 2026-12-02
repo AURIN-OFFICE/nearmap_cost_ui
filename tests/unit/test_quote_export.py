@@ -11,8 +11,8 @@ import csv
 import io
 import json
 
-import quote_export
-from nearmap_helper import NearMapHelper
+from core import quote_export
+from core.nearmap_helper import NearMapHelper
 
 SAMPLE = {
     "resources": ["raster:Vert", "aiPacks:building"],

@@ -1,7 +1,7 @@
 """Editable layer-availability config (feature 3).
 
 The tool is account-irrelevant, so "which packs are orderable" is *deployment* config,
-not something probed per API key. It lives in a JSON file (``layer_availability.json``
+not something probed per API key. It lives in a JSON file (``config/layer_availability.json``
 in the repo root, which ships inside the Docker image) mapping each resource key to a
 boolean. The "Manage layers" dialog in the UI reads/writes it, and the resource
 checkboxes disable any layer set to ``False``.
@@ -14,7 +14,7 @@ Design choices:
 
 Persistence note: runtime edits update the JSON inside the running container (or a
 mounted volume). To make a change permanent across image rebuilds / a Streamlit Cloud
-redeploy, commit the updated ``layer_availability.json`` (or mount a volume).
+redeploy, commit the updated ``config/layer_availability.json`` (or mount a volume).
 """
 
 from __future__ import annotations
@@ -23,10 +23,11 @@ import json
 import os
 from typing import Dict, List
 
-from nearmap_helper import NearMapHelper
+from core.nearmap_helper import NearMapHelper
 
 # The config file ships with the repo (and therefore the Docker image).
-DEFAULT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "layer_availability.json")
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_PATH = os.path.join(_REPO_ROOT, "config", "layer_availability.json")
 
 
 def all_resource_keys() -> List[str]:

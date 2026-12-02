@@ -3,24 +3,26 @@
 # based on geographic areas and selected resource types.
 import streamlit as st
 import pandas as pd
-from map_helper import BoxDrawer, STATUS_COLORS, tile_at_point
-from nearmap_helper import NearMapHelper
-from tile_details import summarize_tile
-from resource_labels import label_for, ordered_keys
-import layer_config
+from ui.map_helper import BoxDrawer, STATUS_COLORS, tile_at_point
+from core.nearmap_helper import NearMapHelper
+from ui.tile_details import summarize_tile
+from ui.resource_labels import label_for, ordered_keys
+from core import layer_config
 from folium.plugins import Draw
 import json
 import os
 import time
 from dotenv import load_dotenv
 from datetime import datetime, timezone
-import quote_export
+from core import quote_export
 from api_cost_estimation.estimators import (
     estimate_cost,
     count_tiles,
     aggregate_results,
     DEFAULT_MAX_WORKERS,
 )
+
+COST_TABLE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config", "cost_table.json")
 
 # Load NEARMAP_API_TOKEN (and anything else) from a local .env so the key field is
 # pre-filled during development. Deployed environments can set the variable directly;
@@ -98,7 +100,8 @@ class OtherHelpers:
         content types per request or 1,000sqm, based on single or multiple captures.
         """
         st.write("The cost table displays the number of credits consumed for different content types per request or 1,000sqm whichever is less, based on whether you access a single capture or multiple captures.")
-        st.dataframe(pd.DataFrame(json.load(open("cost_table.json"))))
+        with open(COST_TABLE_PATH) as f:
+            st.dataframe(pd.DataFrame(json.load(f)))
 
     @staticmethod
     @st.dialog("Manage available layers", width="medium", dismissible=True, on_dismiss="ignore")
@@ -106,14 +109,14 @@ class OtherHelpers:
         """View/edit which layers are selectable for this deployment (feature 3).
 
         The tool is account-irrelevant, so this is a manual, deployment-level list
-        stored in ``layer_availability.json`` (which ships inside the Docker image).
+        stored in ``config/layer_availability.json`` (which ships inside the Docker image).
         Layers turned off appear greyed-out in the selection list. Edits persist to
         that file; commit it (or mount a volume) to make changes permanent across
         image rebuilds / a Streamlit Cloud redeploy.
         """
         st.write(
             "Toggle which layers users can select. Layers turned off appear greyed-out "
-            "in the selection list. Saved to `layer_availability.json`."
+            "in the selection list. Saved to `config/layer_availability.json`."
         )
         current = layer_config.load_availability()
         new_state = {

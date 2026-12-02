@@ -333,8 +333,8 @@ def test_parallel_preserves_order_and_counts():
 def _load_cost_table():
     import json
     from pathlib import Path
-    root = Path(__file__).resolve().parent.parent  # tests/ -> repo root
-    return json.loads((root / "cost_table.json").read_text())
+    root = Path(__file__).resolve().parents[2]  # tests/validation/ -> repo root
+    return json.loads((root / "config" / "cost_table.json").read_text())
 
 
 def test_cost_table_all_survey_is_1_5x_single():

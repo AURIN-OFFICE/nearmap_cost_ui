@@ -5,5 +5,5 @@
 # ported GDAL-free, so geopandas/fiona are NOT required here.
 -r requirements.txt
 
-# Offline validation suite (api_cost_estimation/validation/test_offline.py)
+# Offline validation suite (tests/validation/test_offline.py)
 pytest>=8.0

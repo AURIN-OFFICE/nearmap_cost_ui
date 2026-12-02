@@ -39,7 +39,7 @@ jobs:
         run: uv sync --python ${{ matrix.python-version }}
 
       # Runs the offline validation suite only. The live API validation
-      # (tests/run_live_validation.py) is intentionally not collected by pytest
+      # (tests/validation/run_live_validation.py) is intentionally not collected by pytest
       # since it needs a Nearmap API key; it is not exercised in CI.
       - name: Run tests
         run: uv run --python ${{ matrix.python-version }} pytest -v

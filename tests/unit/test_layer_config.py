@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 
-import layer_config
+from core import layer_config
 
 
 def test_load_defaults_all_available_when_no_file(tmp_path):

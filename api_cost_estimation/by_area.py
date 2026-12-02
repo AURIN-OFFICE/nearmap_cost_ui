@@ -8,7 +8,7 @@ are preserved deliberately:
 - AI packs capped at 7 (the implicit "AI all packs" bundle assumption — refuted by
   the nearmap repo's validation, but kept here so the divergence is visible).
 - plain ``round()`` (not round-up) and no 5-credit floor / multiple-of-5 quantize.
-- area via a local Albers equal-area projection (same as ``map_helper.estimate_area``).
+- area via a local Albers equal-area projection (same as ``ui.map_helper.estimate_area``).
 
 Do NOT "fix" this file — the whole point is to compare it against ``by_api_return``.
 """
@@ -23,17 +23,17 @@ import shapely.ops
 from pyproj import CRS, Transformer
 from shapely.geometry import shape
 
-# Reuse the original author's rate table (nearmap_helper only imports `requests`).
+# Reuse the original author's rate table (core.nearmap_helper only imports `requests`).
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
-from nearmap_helper import NearMapHelper  # noqa: E402
+from core.nearmap_helper import NearMapHelper  # noqa: E402
 
 
 def estimate_area(geojson_feature: Dict) -> float:
     """Area in square meters via a local Albers Equal Area projection.
 
-    Faithful reproduction of ``map_helper.BoxDrawer.estimate_area`` so this module
+    Faithful reproduction of ``ui.map_helper.BoxDrawer.estimate_area`` so this module
     has no dependency on streamlit/folium. Accepts a GeoJSON Feature (``{"geometry":
     ...}``) or a bare geometry dict.
     """

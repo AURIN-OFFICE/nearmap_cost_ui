@@ -7,8 +7,8 @@ offline and guarded against drift from ``get_all_resources``.
 
 from __future__ import annotations
 
-from nearmap_helper import NearMapHelper
-import resource_labels as rl
+from core.nearmap_helper import NearMapHelper
+from ui import resource_labels as rl
 
 ALL_KEYS = list(NearMapHelper.get_all_resources()["all_tuples"].keys())
 

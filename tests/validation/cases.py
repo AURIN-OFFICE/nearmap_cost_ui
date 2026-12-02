@@ -13,8 +13,8 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional
 
-_TESTS_DIR = Path(__file__).resolve().parent   # tests/
-_REPO_ROOT = _TESTS_DIR.parent                  # repo root
+_TESTS_DIR = Path(__file__).resolve().parent.parent   # tests/
+_REPO_ROOT = _TESTS_DIR.parent                         # repo root
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
@@ -22,7 +22,7 @@ from shapely.geometry import mapping  # noqa: E402
 
 from api_cost_estimation import by_area as _by_area  # noqa: E402
 from api_cost_estimation.coverage_fetcher import CoverageFetcher  # noqa: E402
-from nearmap_helper import NearMapHelper  # noqa: E402
+from core.nearmap_helper import NearMapHelper  # noqa: E402
 
 # Cached fixtures now live alongside the tests (moved out of the api_cost_estimation lib).
 DATA_DIR = _TESTS_DIR / "data"

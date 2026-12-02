@@ -13,7 +13,7 @@ import json
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
-from nearmap_helper import NearMapHelper
+from core.nearmap_helper import NearMapHelper
 
 # Fields rendered as simple key,value rows in the CSV (and present in the JSON).
 _SCALAR_FIELDS: List[str] = [

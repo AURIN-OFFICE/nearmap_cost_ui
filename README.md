@@ -48,7 +48,7 @@ subscription can't order**, both common in real use (most AU study areas are coa
 access varies by plan).
 
 See [`api_cost_estimation/README.md`](api_cost_estimation/README.md) (design & why) and
-[`tests/REPORT.md`](tests/REPORT.md)
+[`tests/validation/REPORT.md`](tests/validation/REPORT.md)
 (evidence & numbers) for details.
 
 **Tooling (uv vs Docker):** Docker runs the deployed app from `requirements.txt` only (no
@@ -382,21 +382,32 @@ The application is built using:
 
 ```
 nearmap_cost_ui/
-├── main.py                # Main Streamlit application
-├── map_helper.py          # Map drawing utilities and GeoJSON handling
-├── nearmap_helper.py      # Nearmap API helper + resource/rate table
-├── cost_table.json        # Cost table data with credit requirements
-├── api_cost_estimation/       # Dual cost estimators + validation harness
-│   ├── coverage_fetcher.py  # GDAL-free port of ../nearmap tiling + preview
-│   ├── by_area.py           # original manual estimator (preserved as-is)
-│   ├── estimators.py        # estimate_cost / count_tiles — UI entry points
-│   ├── data/                # test AOIs + cached credit plans (from ../nearmap)
-│   └── validation/          # offline pytest + REPORT.md + live script
-├── pyproject.toml         # Project metadata + dependencies (uv source of truth)
-├── uv.lock                # Pinned dependency lockfile (uv)
-├── requirements.txt       # Runtime deps (used by Docker / Streamlit Cloud)
-├── requirements-dev.txt   # Dev deps (pytest) for pip users
-└── README.md              # This documentation file
+├── main.py                    # Streamlit entrypoint (`streamlit run main.py`)
+├── ui/                        # Presentation helpers used by main.py
+│   ├── map_helper.py          #   folium map drawing, GeoJSON handling, coverage tiles
+│   ├── tile_details.py        #   per-tile summary for the click-to-inspect panel
+│   └── resource_labels.py     #   human-readable resource names + display order
+├── core/                      # App logic (no Streamlit)
+│   ├── nearmap_helper.py      #   Nearmap API helper + resource/rate table
+│   ├── layer_config.py        #   load/save which layers the API key can order
+│   └── quote_export.py        #   build CSV/JSON quotes from an estimate
+├── api_cost_estimation/       # Dual cost estimators (by_area vs by_api_return)
+│   ├── coverage_fetcher.py    #   GDAL-free port of ../nearmap tiling + preview
+│   ├── by_area.py             #   original manual estimator (preserved as-is)
+│   └── estimators.py          #   estimate_cost / count_tiles — UI entry points
+├── config/                    # Data files read at runtime
+│   ├── cost_table.json        #   credit cost table shown in the sidebar
+│   └── layer_availability.json#   per-deployment layer on/off switches (written by the UI)
+├── tests/
+│   ├── unit/                  # fast unit tests for ui/ and core/
+│   ├── validation/            # offline estimator validation, REPORT.md, live-API script
+│   └── data/                  # test AOIs + cached credit plans (from ../nearmap)
+├── docs/                      # design specs
+├── .github/workflows/         # CI (tests + docker build) and CD (publish image)
+├── Dockerfile, docker-compose.yml
+├── pyproject.toml, uv.lock    # uv project + lockfile (source of truth)
+├── requirements*.txt          # pip deps (runtime / dev) for Docker & Streamlit Cloud
+└── README.md
 ```
 
 ## Dependencies

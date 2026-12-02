@@ -186,10 +186,18 @@ class BoxDrawer:
         )
 
         # Add the GeoJSON data as a layer
-        folium.GeoJson(
+        layer = folium.GeoJson(
             geojson,
             name="geojson_layer"  # Name for the layer control
         ).add_to(m)
+
+        # Zoom the map to the uploaded area instead of the default center.
+        try:
+            bounds = layer.get_bounds()
+        except Exception:
+            bounds = None
+        if bounds and all(v is not None for corner in bounds for v in corner):
+            m.fit_bounds(bounds)
 
         # Add layer control for toggling layers
         folium.LayerControl().add_to(m)

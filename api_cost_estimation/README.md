@@ -125,12 +125,12 @@ Every call is `preview=true`, so **the UI never charges credits**.
 ## Validation
 
 The evidence + findings (with numbers) live in the generated
-**[../tests/REPORT.md](../tests/REPORT.md)**. To run the checks:
+**[../tests/validation/REPORT.md](../tests/validation/REPORT.md)**. To run the checks:
 
 ```bash
-uv run pytest tests/test_offline.py -v              # offline, no key, $0
-uv run python -m tests.generate_report              # regenerate REPORT.md
-NEARMAP_API_TOKEN=… uv run python -m tests.run_live_validation  # live, preview-only, $0
+uv run pytest tests/validation -v                  # offline, no key, $0
+uv run python -m tests.validation.generate_report              # regenerate REPORT.md
+NEARMAP_API_TOKEN=… uv run python -m tests.validation.run_live_validation  # live, preview-only, $0
 ```
 
 ## Caveats baked into the design
