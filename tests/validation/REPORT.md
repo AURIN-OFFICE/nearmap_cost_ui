@@ -18,21 +18,21 @@ Each cached plan is one resource over a whole-city AOI.
 
 - **api_total** = `by_api_return` (sum of per-tile `costOfTransaction`).
 - **uncovered** = `unique − covered` tiles, billed 0 (ocean / no imagery / outside the date window). The larger this is, the more `by_area` over-charges.
-- **repro_ok** = this repo's GDAL-free tiler reproduced the original `unique` count.
+- **unique** = tiles in the cached plan (original count-based tiler); **new_tiles** = tiles the current fixed 800 m tiler cuts the same AOI into.
 - **by_area** = legacy estimate for the same resource over the full AOI; **ratio** = by_area / api_total (>1 = legacy too high, <1 = too low).
 
-| plan | resource | unique | covered | uncovered | api_total | repro_ok | by_area | ratio |
-|---|---|--:|--:|--:|--:|:--:|--:|--:|
-| adelaide_sample_building_char | aiPacks:building_char | 42 | 42 | 0 | 60,900 | OK | 60,820 | 0.999 |
-| adelaide_sample_building | aiPacks:building | 42 | 42 | 0 | 60,900 | OK | 60,820 | 0.999 |
-| adelaide_sample_pavement_condition | aiPacks:pavement_condition | 42 | 0 | 42 | 0 | OK | - | - |
-| adelaide_sample_surface_permeability | aiPacks:surface_permeability | 42 | 42 | 0 | 60,900 | OK | 60,820 | 0.999 |
-| adelaide_sample_surfaces | aiPacks:surfaces | 42 | 42 | 0 | 60,900 | OK | 60,820 | 0.999 |
-| adelaide_sample_vegetation | aiPacks:vegetation | 42 | 42 | 0 | 60,900 | OK | 60,820 | 0.999 |
-| perth_building | aiPacks:building | 508 | 428 | 80 | 823,560 | OK | 1,025,550 | 1.245 |
-| perth_pavement_marking | aiPacks:pavement_marking | 508 | 428 | 80 | 823,560 | OK | 1,025,550 | 1.245 |
-| perth_surfaces | aiPacks:surfaces | 508 | 390 | 118 | 769,165 | OK | 1,025,550 | 1.333 |
-| perth_vegetation | aiPacks:vegetation | 508 | 416 | 92 | 808,960 | OK | 1,025,550 | 1.268 |
+| plan | resource | unique | covered | uncovered | api_total | new_tiles | by_area | ratio |
+|---|---|--:|--:|--:|--:|--:|--:|--:|
+| adelaide_sample_building_char | aiPacks:building_char | 42 | 42 | 0 | 60,900 | 25 | 60,820 | 0.999 |
+| adelaide_sample_building | aiPacks:building | 42 | 42 | 0 | 60,900 | 25 | 60,820 | 0.999 |
+| adelaide_sample_pavement_condition | aiPacks:pavement_condition | 42 | 0 | 42 | 0 | 25 | - | - |
+| adelaide_sample_surface_permeability | aiPacks:surface_permeability | 42 | 42 | 0 | 60,900 | 25 | 60,820 | 0.999 |
+| adelaide_sample_surfaces | aiPacks:surfaces | 42 | 42 | 0 | 60,900 | 25 | 60,820 | 0.999 |
+| adelaide_sample_vegetation | aiPacks:vegetation | 42 | 42 | 0 | 60,900 | 25 | 60,820 | 0.999 |
+| perth_building | aiPacks:building | 508 | 428 | 80 | 823,560 | 446 | 1,025,550 | 1.245 |
+| perth_pavement_marking | aiPacks:pavement_marking | 508 | 428 | 80 | 823,560 | 446 | 1,025,550 | 1.245 |
+| perth_surfaces | aiPacks:surfaces | 508 | 390 | 118 | 769,165 | 446 | 1,025,550 | 1.333 |
+| perth_vegetation | aiPacks:vegetation | 508 | 416 | 92 | 808,960 | 446 | 1,025,550 | 1.268 |
 
 How to read it: the **adelaide** rows are fully covered (uncovered = 0) and ratio ≈ 0.999 — the methods agree (that residual isn't error in `by_api_return`: it rounds each tile up to a multiple of 5, while `by_area` rounds once over the whole area). The **perth** rows have 80–118 ocean tiles, and `by_area` runs high because it bills that free ocean as if it were land.
 
@@ -91,4 +91,4 @@ Recorded from `python -m tests.validation.run_live_validation` (2026-06-17, one 
 3. **Entitlements:** `by_area` prices packs you can't access; the live API rejects them.
 4. **Both pricing bundles are modeled correctly by both methods** — >7 AI packs cap at the all-packs price (§3), and `dates=all` ≈ 1.5× single (§4). Pack/survey count is *not* where `by_area` goes wrong.
 5. **A 404 is a real $0, not an error** — only genuine errors turn the figure into a `≥` lower bound.
-6. The GDAL-free tiler reproduces the original tiling exactly (`repro_ok` column).
+6. Tiles are cut from a fixed grid of <= 800 m cells (the API rejects tiles over ~1 km on a side with `INVALID_AREA`), so tile counts differ from the original count-based tiler (`new_tiles` column); the billed area is unchanged.

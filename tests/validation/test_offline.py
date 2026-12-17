@@ -5,7 +5,7 @@ produced by the original (GDAL-based) code with preview=true.
 
 What this proves:
 1. sum check         - our aggregation reproduces each plan's stored total.
-2. tiling reproduction - the GDAL-free tiler produces the same tiles as the original.
+2. tiling            - the current fixed-size tiler keeps the cached area and total price.
 3. quantization      - cached per-tile costs obey the 5-credit / multiple-of-5 rule.
 4. failed-tile model - plans with errored tiles undercount (caveat A) as expected.
 5. by_area sanity    - the legacy estimator stays same-order-of-magnitude for 1 pack.
@@ -51,16 +51,38 @@ def test_per_tile_costs_quantized(path):
 
 
 @pytest.mark.parametrize("path", PLAN_PATHS, ids=PLAN_IDS)
-def test_tile_count_reproduced(path):
-    """The GDAL-free tiler reproduces the original's unique tile count."""
+def test_current_tiling_predicts_cached_total(path):
+    """For fully-covered AOIs, re-tiling with the current fixed-size tiler and applying
+    the observed per-tile price rule lands within 0.5% of the cached (billed) total.
+
+    The tiler changed from the original count-based grid, so tile counts no longer
+    match the cached plans; this checks the change does not move the price.
+    """
     plan = cases.load_plan(path)
     name = cases.plan_name(path)
     aoi = cases.aoi_path_for(name)
     if aoi is None:
         pytest.skip(f"no local AOI for {name}")
-    expected = plan["summary"]["unique_tiles"]
-    unique_tiles, _ = cases.tile_aoi(aoi, plan["metadata"].get("max_area_sqm", 300000))
-    assert len(unique_tiles) == expected
+    summary = plan["summary"]
+    if summary["tiles_with_coverage"] != summary["unique_tiles"] or summary["unique_tiles"] == 0:
+        pytest.skip(f"{name}: not fully covered (cannot predict coverage of new tiles)")
+    import math
+
+    # Infer the plan's credits per started 1,000 m² from its own tiles.
+    blocks = sum(max(1, math.ceil(t["area_sqm"] / 1000)) for t in plan["tiles"])
+    rate = round(summary["total_estimated_cost_credits"] / blocks)
+    tiles, _ = cases.tile_aoi(aoi)
+    from shapely.geometry import Polygon
+
+    from api_cost_estimation.coverage_fetcher import CoverageFetcher
+
+    fetcher = CoverageFetcher()
+    predicted = sum(
+        cases.predicted_tile_cost(fetcher.calculate_polygon_area_sqm(Polygon(t.exterior)), rate)
+        for t in tiles
+    )
+    cached = summary["total_estimated_cost_credits"]
+    assert abs(predicted - cached) / cached < 0.005, f"{name}: predicted {predicted} vs cached {cached}"
 
 
 @pytest.mark.parametrize("path", PLAN_PATHS, ids=PLAN_IDS)
@@ -75,7 +97,7 @@ def test_tiled_area_matches_for_fully_covered(path):
     if summary["tiles_with_coverage"] != summary["unique_tiles"] or summary["unique_tiles"] == 0:
         pytest.skip(f"{name}: not fully covered (cannot compare full area)")
     cached_area = sum(t.get("area_sqm", 0.0) for t in plan["tiles"])
-    _, my_area = cases.tile_aoi(aoi, plan["metadata"].get("max_area_sqm", 300000))
+    _, my_area = cases.tile_aoi(aoi)
     rel = abs(my_area - cached_area) / cached_area
     assert rel < 0.01, f"{name}: area diff {rel:.4%} (mine={my_area:.0f}, cached={cached_area:.0f})"
 

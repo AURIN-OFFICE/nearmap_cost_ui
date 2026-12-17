@@ -8,6 +8,7 @@ against the cached coverage plans copied from the ../nearmap repo.
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -18,7 +19,7 @@ _REPO_ROOT = _TESTS_DIR.parent                         # repo root
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from shapely.geometry import mapping  # noqa: E402
+from shapely.geometry import Polygon, mapping  # noqa: E402
 
 from api_cost_estimation import by_area as _by_area  # noqa: E402
 from api_cost_estimation.coverage_fetcher import CoverageFetcher  # noqa: E402
@@ -65,13 +66,26 @@ def resource_in_rate_table(resource: Optional[str]) -> bool:
     return bool(resource) and resource in RATE_TABLE
 
 
-def tile_aoi(aoi_path: Path, max_area_sqm: float = 300000):
-    """Re-tile an AOI with the GDAL-free fetcher. Returns (unique_tiles, total_area)."""
+def tile_aoi(aoi_path: Path):
+    """Re-tile an AOI with the current tiler. Returns (unique_tiles, total_area).
+
+    ``total_area`` is the billed area: each tile's hole-free shell (only the exterior
+    ring is sent to the API).
+    """
     geometry = json.loads(Path(aoi_path).read_text())
-    fetcher = CoverageFetcher(max_area_sqm=max_area_sqm)
+    fetcher = CoverageFetcher()
     unique_tiles, _, _ = fetcher.generate_tiles(geometry)
-    total_area = sum(fetcher.calculate_polygon_area_sqm(t) for t in unique_tiles)
+    total_area = sum(fetcher.calculate_polygon_area_sqm(Polygon(t.exterior)) for t in unique_tiles)
     return unique_tiles, total_area
+
+
+def predicted_tile_cost(area_sqm: float, credits_per_1000_sqm: int = 5) -> int:
+    """The observed per-tile price rule: 5 credits per started 1,000 m² (5-credit floor).
+
+    Matches the cached plans to within one rounding step (Nearmap's own area calc
+    differs from ours by well under 0.1%).
+    """
+    return credits_per_1000_sqm * max(1, math.ceil(area_sqm / 1000))
 
 
 def aoi_albers_area(aoi_path: Path) -> float:

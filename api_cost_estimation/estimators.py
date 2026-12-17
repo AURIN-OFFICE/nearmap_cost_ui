@@ -20,17 +20,17 @@ from typing import Callable, Dict, List, Optional
 from .by_area import estimate_area, estimate_by_area
 from .coverage_fetcher import (  # noqa: F401  (re-export)
     DEFAULT_MAX_WORKERS,
+    DEFAULT_TILE_SIDE_M,
     CoverageFetcher,
     sum_plan_cost,
 )
 
-DEFAULT_MAX_AREA_SQM = 300000
 DEFAULT_SLEEP = 0.5
 
 
-def count_tiles(geometry: Dict, max_area_sqm: float = DEFAULT_MAX_AREA_SQM) -> int:
+def count_tiles(geometry: Dict, max_tile_side_m: float = DEFAULT_TILE_SIDE_M) -> int:
     """How many tiles (= preview API calls) this AOI will require. Pure-local."""
-    fetcher = CoverageFetcher(max_area_sqm=max_area_sqm)
+    fetcher = CoverageFetcher(max_tile_side_m=max_tile_side_m)
     unique_tiles, _, _ = fetcher.generate_tiles(geometry)
     return len(unique_tiles)
 
@@ -43,7 +43,7 @@ def estimate_by_api(
     since: Optional[str] = None,
     until: Optional[str] = None,
     dates: str = "single",
-    max_area_sqm: float = DEFAULT_MAX_AREA_SQM,
+    max_tile_side_m: float = DEFAULT_TILE_SIDE_M,
     sleep: float = DEFAULT_SLEEP,
     max_workers: int = DEFAULT_MAX_WORKERS,
     progress_cb: Optional[Callable[[int, int, int, int], None]] = None,
@@ -53,7 +53,7 @@ def estimate_by_api(
     Returns a dict with: total, tiles, tiles_with_coverage, tiles_no_coverage,
     tiles_errored, plan.
     """
-    fetcher = CoverageFetcher(api_key=api_key, max_area_sqm=max_area_sqm)
+    fetcher = CoverageFetcher(api_key=api_key, max_tile_side_m=max_tile_side_m)
     unique_tiles, tile_to_sources, _ = fetcher.generate_tiles(geometry)
     resources_str = ",".join(selected.strip() for selected in resources)
     plan = fetcher.plan_coverage_for_tiles(
@@ -88,7 +88,7 @@ def estimate_cost(
     since: Optional[str] = None,
     until: Optional[str] = None,
     dates_single: str = "single",
-    max_area_sqm: float = DEFAULT_MAX_AREA_SQM,
+    max_tile_side_m: float = DEFAULT_TILE_SIDE_M,
     sleep: float = DEFAULT_SLEEP,
     max_workers: int = DEFAULT_MAX_WORKERS,
     progress_cb: Optional[Callable[[int, int, int, int], None]] = None,
@@ -117,7 +117,7 @@ def estimate_cost(
         since=since,
         until=until,
         dates=dates_single,
-        max_area_sqm=max_area_sqm,
+        max_tile_side_m=max_tile_side_m,
         sleep=sleep,
         max_workers=max_workers,
         progress_cb=progress_cb,

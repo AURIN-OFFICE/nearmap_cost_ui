@@ -1,7 +1,8 @@
 """Generate REPORT.md: an offline comparison of by_area vs by_api_return.
 
 Runs entirely against the cached coverage plans (no API key, no network). Produces:
-  1. A per-plan table: reproduced tiling, API total (= by_api_return), by_area, ratio.
+  1. A per-plan table: tile counts (cached vs current tiler), API total (= by_api_return),
+     by_area, ratio.
   2. A failed-tile / undercount note (caveat A) using the all-failed plan.
   3. A SYNTHETIC multi-pack section (caveat C) showing how by_area's 7-pack cap
      diverges from per-pack billing as the number of AI packs grows.
@@ -36,14 +37,12 @@ def per_plan_rows():
         covered = summary["tiles_with_coverage"]
 
         aoi = cases.aoi_path_for(name)
-        repro = "-"
-        repro_ok = "-"
+        new_tiles = "-"
         by_area_val = "-"
         ratio = "-"
         if aoi is not None:
-            tiles, _ = cases.tile_aoi(aoi, plan["metadata"].get("max_area_sqm", 300000))
-            repro = len(tiles)
-            repro_ok = "OK" if repro == unique else "DIFF"
+            tiles, _ = cases.tile_aoi(aoi)
+            new_tiles = len(tiles)
             if cases.resource_in_rate_table(resource) and api_total > 0:
                 area = cases.aoi_albers_area(aoi)
                 dates = plan["metadata"].get("date_filter_mode", "single")
@@ -53,8 +52,8 @@ def per_plan_rows():
         rows.append(
             dict(
                 name=name, resource=resource, unique=unique, covered=covered,
-                failed=unique - covered, api_total=api_total, repro=repro,
-                repro_ok=repro_ok, by_area=by_area_val, ratio=ratio,
+                failed=unique - covered, api_total=api_total, new_tiles=new_tiles,
+                by_area=by_area_val, ratio=ratio,
             )
         )
     return rows
@@ -132,18 +131,19 @@ def build_report() -> str:
         "- **api_total** = `by_api_return` (sum of per-tile `costOfTransaction`).\n"
         "- **uncovered** = `unique − covered` tiles, billed 0 (ocean / no imagery / outside the "
         "date window). The larger this is, the more `by_area` over-charges.\n"
-        "- **repro_ok** = this repo's GDAL-free tiler reproduced the original `unique` count.\n"
+        "- **unique** = tiles in the cached plan (original count-based tiler); **new_tiles** = "
+        "tiles the current fixed 800 m tiler cuts the same AOI into.\n"
         "- **by_area** = legacy estimate for the same resource over the full AOI; "
         "**ratio** = by_area / api_total (>1 = legacy too high, <1 = too low).\n"
     )
     lines.append(
-        "| plan | resource | unique | covered | uncovered | api_total | repro_ok | by_area | ratio |"
+        "| plan | resource | unique | covered | uncovered | api_total | new_tiles | by_area | ratio |"
     )
-    lines.append("|---|---|--:|--:|--:|--:|:--:|--:|--:|")
+    lines.append("|---|---|--:|--:|--:|--:|--:|--:|--:|")
     for r in rows:
         lines.append(
             f"| {r['name']} | {r['resource']} | {_fmt(r['unique'])} | {_fmt(r['covered'])} | "
-            f"{_fmt(r['failed'])} | {_fmt(r['api_total'])} | {r['repro_ok']} | "
+            f"{_fmt(r['failed'])} | {_fmt(r['api_total'])} | {_fmt(r['new_tiles'])} | "
             f"{_fmt(r['by_area'])} | {r['ratio']} |"
         )
     lines.append("")
@@ -241,7 +241,9 @@ def build_report() -> str:
         "where `by_area` goes wrong.\n"
         "5. **A 404 is a real $0, not an error** — only genuine errors turn the figure into a "
         "`≥` lower bound.\n"
-        "6. The GDAL-free tiler reproduces the original tiling exactly (`repro_ok` column).\n"
+        "6. Tiles are cut from a fixed grid of <= 800 m cells (the API rejects tiles over ~1 km "
+        "on a side with `INVALID_AREA`), so tile counts differ from the original count-based "
+        "tiler (`new_tiles` column); the billed area is unchanged.\n"
     )
     return "\n".join(lines)
 

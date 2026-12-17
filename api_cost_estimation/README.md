@@ -6,7 +6,7 @@ Self-contained cost-estimation module for the Nearmap Cost Estimator UI. It prod
 | Estimate | What it is | Source of truth |
 |---|---|---|
 | **`by_area`** | the original author's manual area-based formula, extracted **unchanged** from `main.py` | local arithmetic over a rate table |
-| **`by_api_return`** | tile the AOI to ≤300k sqm, call the Coverage API with `preview=true` per tile, and **sum** `costOfTransaction` | the live Nearmap API |
+| **`by_api_return`** | tile the AOI into ≤800 m cells, call the Coverage API with `preview=true` per tile, and **sum** `costOfTransaction` | the live Nearmap API |
 
 ---
 
@@ -108,12 +108,31 @@ tests/                  # all tests + the validation harness + cached fixtures (
 
 ## Port note (no GDAL)
 
-`coverage_fetcher.py` reproduces the `../nearmap` tiling algorithm exactly — UTM area
-calc, the `n_rows × n_cols` grid, `simplify(0.0001)`, the `GET /coverage/v2/tx/poly`
-endpoint — but on **shapely + pyproj** (already installed) instead of `geopandas`/`fiona`,
-so **no new runtime dependencies**. The offline test `test_tile_count_reproduced` proves
-the GDAL-free tiler produces the same tiles as the original (adelaide_sample → 42,
-perth → 508).
+`coverage_fetcher.py` is ported from `../nearmap` on **shapely + pyproj** (already
+installed) instead of `geopandas`/`fiona`, so **no new runtime dependencies**. The UTM
+area calc, `simplify(0.0001)` and the `GET /coverage/v2/tx/poly` endpoint are unchanged.
+
+## Tiling
+
+The coverage API rejects any polygon whose bounding box is longer than ~1 km on a side
+with `HTTP 400 {"errors":["INVALID_AREA"]}`, whatever its real area (inferred from live
+failures; Nearmap only documents it as "area of interest is too large"). The original
+tiler sized a ~square *count* of cells from the area (`ceil(sqrt(area / 300k))` columns
+and rows) and stretched them over the bbox, so long or sparse polygons got cells over
+1 km and errored.
+
+Each polygon is now simplified once, then cut by a **fixed lon/lat grid of cells ≤ 800 m
+on a side** (steps worked out from metres at the bbox's widest latitude), anchored at its
+south-west bbox corner. A polygon that already fits is one tile. 800 m stays inside every
+tile size seen to work (≤ 996 m tall, ≤ 863 m wide, bbox ≤ 0.69 km²). As safety nets,
+an oversized tile is never sent (it is quartered first), and a tile the API still rejects
+with `INVALID_AREA` is split into quarters and re-priced (up to 2 levels); the parts are
+rolled up into one tile record (`coverage.costOfTransaction` summed, parts in
+`subtiles`). Each tile's `area_sqm` is its hole-free shell, since only the exterior ring
+is sent (holes are billed).
+
+Price is unaffected by the tiling: re-tiling the fully covered Adelaide AOI (42 → 25
+tiles) predicts 60,935 credits vs the cached 60,900 (+0.06%, per-tile rounding).
 
 ## How the UI uses it
 
